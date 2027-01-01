@@ -1,0 +1,30 @@
+services:
+  app:
+    build: .
+    container_name: vreg-id-app
+    restart: unless-stopped
+    env_file:
+      - .env.example
+    environment:
+      - NODE_ENV=production
+      - PORT=4000
+    volumes:
+      - vreg_data:/app/server/data
+      - vreg_uploads:/app/server/uploads
+    ports:
+      - "4000:4000"
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: vreg-id-nginx
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  vreg_data:
+  vreg_uploads:
