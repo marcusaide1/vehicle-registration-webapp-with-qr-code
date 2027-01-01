@@ -49,6 +49,25 @@ npm run build
 npm start
 ```
 
+## CI/CD and Security
+
+GitHub Actions runs on pushes and pull requests to `main`:
+
+- installs dependencies with `npm ci`
+- audits dependencies and fails on high-severity findings
+- runs the TypeScript check and production build
+- performs CodeQL static analysis
+- builds the Docker image and scans it with Trivy
+- publishes `latest` and commit SHA tags to GHCR on pushes to `main`
+- optionally deploys `dist` to Netlify on `main`
+
+Configure repository secrets before enabling those deployments:
+
+- `NETLIFY_AUTH_TOKEN`
+- `NETLIFY_SITE_ID`
+
+The Netlify deployment runs only when both secrets are present. GHCR publishing uses the automatically provided `GITHUB_TOKEN` and requires repository Actions to have package write access.
+
 ### Provisioning the First System Admin
 
 No default or hardcoded credentials are shipped in source code. Public sign-up creates **Vehicle Owner** accounts only. To bootstrap the first **System Admin** account:
