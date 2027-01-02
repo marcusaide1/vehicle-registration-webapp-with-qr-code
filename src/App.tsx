@@ -13,6 +13,7 @@ import { DriverIdPage } from './pages/DriverIdPage';
 import { VerifyPage } from './pages/VerifyPage';
 import { UserDashboardPage } from './pages/UserDashboardPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import type { RegistrationDraft } from './types';
 
 export function App() {
@@ -48,6 +49,7 @@ export function App() {
             <Route path="/scan" element={<Navigate to="/verify" replace />} />
             <Route path="/dashboard" element={<UserDashboardPage />} />
             <Route path="/admin" element={<AdminDashboardPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

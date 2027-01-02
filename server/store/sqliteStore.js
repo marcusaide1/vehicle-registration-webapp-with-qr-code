@@ -47,6 +47,17 @@ export function createSqliteStore() {
         .get(Number(id));
     },
 
+    async findUserByPasswordResetToken(tokenHash) {
+      return db
+        .prepare(
+          `SELECT id, full_name, email, phone, role, department, is_active, created_at,
+                  reset_token_hash, reset_token_expires
+           FROM users
+           WHERE reset_token_hash = ? AND reset_token_expires > datetime('now')`
+        )
+        .get(String(tokenHash)) || null;
+    },
+
     // --- Registrations ---
     async findRegistrationById(id) {
       return db.prepare('SELECT * FROM registrations WHERE id = ?').get(Number(id)) || null;

@@ -69,6 +69,18 @@ export function createSupabaseStore() {
       return data;
     },
 
+    async findUserByPasswordResetToken(tokenHash) {
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('reset_token_hash', String(tokenHash))
+        .maybeSingle();
+      assertNoError(error, 'findUserByPasswordResetToken');
+      if (!data || !data.is_active || !data.reset_token_expires) return null;
+      if (new Date(data.reset_token_expires).getTime() <= Date.now()) return null;
+      return data;
+    },
+
     // --- Registrations ---
     async findRegistrationById(id) {
       const { data, error } = await supabase

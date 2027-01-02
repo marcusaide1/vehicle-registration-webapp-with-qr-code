@@ -15,6 +15,8 @@ create table if not exists profiles (
   role user_role not null default 'owner',
   department text,
   is_active boolean not null default true,
+  reset_token_hash text,
+  reset_token_expires timestamptz,
   created_at timestamptz not null default now()
 );
 

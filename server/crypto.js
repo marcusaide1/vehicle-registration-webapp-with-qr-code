@@ -22,6 +22,10 @@ export function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(derived, original);
 }
 
+export function hashResetToken(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
+
 export function encryptNin(nin) {
   const clean = String(nin || '').replace(/\D/g, '');
   const iv = crypto.randomBytes(12);

@@ -13,6 +13,8 @@ create table if not exists public.users (
     check (role in ('owner', 'enforcement_officer', 'registration_officer', 'admin')),
   department text,
   is_active integer not null default 1,
+  reset_token_hash text,
+  reset_token_expires timestamptz,
   created_at timestamptz not null default now()
 );
 

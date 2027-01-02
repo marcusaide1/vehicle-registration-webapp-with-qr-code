@@ -561,4 +561,10 @@ function seedDatabase() {
 }
 
 initSchema();
+try {
+  db.exec('ALTER TABLE users ADD COLUMN reset_token_hash TEXT');
+} catch {}
+try {
+  db.exec('ALTER TABLE users ADD COLUMN reset_token_expires TEXT');
+} catch {}
 seedDatabase();

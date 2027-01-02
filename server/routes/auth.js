@@ -1,9 +1,10 @@
 import express from 'express';
+import crypto from 'node:crypto';
 import { getStore } from '../store/index.js';
-import { PRIVILEGED_ROLES, ROLES } from '../config.js';
-import { createSessionToken, hashPassword, verifyPassword } from '../crypto.js';
+import { APP_ORIGIN, IS_PROD, PRIVILEGED_ROLES, ROLES } from '../config.js';
+import { createSessionToken, hashPassword, hashResetToken, verifyPassword } from '../crypto.js';
 import { asyncHandler, requireAuth } from '../middleware/auth.js';
-import { logAudit } from '../services/notify.js';
+import { logAudit, sendNotification } from '../services/notify.js';
 
 const router = express.Router();
 
@@ -112,5 +113,85 @@ router.post(
 router.get('/me', requireAuth, (req, res) => {
   res.json({ user: req.user });
 });
+
+router.post(
+  '/forgot-password',
+  asyncHandler(async (req, res) => {
+    const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
+    const store = await getStore();
+    const row = cleanEmail ? await store.findUserByEmail(cleanEmail) : null;
+
+    if (row && row.is_active) {
+      const token = crypto.randomBytes(32).toString('base64url');
+      const expires = new Date(Date.now() + 30 * 60 * 1000);
+      await store.updateUser(row.id, {
+        reset_token_hash: hashResetToken(token),
+        reset_token_expires: IS_PROD ? expires.toISOString() : expires.toISOString().replace('T', ' ').slice(0, 19),
+      });
+
+      const resetUrl = `${APP_ORIGIN}/reset-password?token=${encodeURIComponent(token)}`;
+      await sendNotification({
+        userId: row.id,
+        channel: 'EMAIL',
+        recipient: row.email,
+        eventType: 'PASSWORD_RESET',
+        message: `Reset your VREG ID password using this link (valid for 30 minutes): ${resetUrl}`,
+      });
+      await logAudit({
+        actor: null,
+        action: 'PASSWORD_RESET_REQUESTED',
+        entityType: 'user',
+        entityId: row.id,
+        details: { email: row.email },
+        ipAddress: req.ip,
+      });
+
+      if (!IS_PROD) {
+        return res.json({
+          message: 'If an active account exists for this email, password reset instructions have been sent.',
+          resetToken: token,
+          resetUrl,
+        });
+      }
+    }
+
+    res.json({
+      message: 'If an active account exists for this email, password reset instructions have been sent.',
+    });
+  })
+);
+
+router.post(
+  '/reset-password',
+  asyncHandler(async (req, res) => {
+    const token = String(req.body?.token || '').trim();
+    const password = String(req.body?.password || '');
+    if (!token || password.length < 8) {
+      return res.status(400).json({ error: 'A valid reset token and a password of at least 8 characters are required.' });
+    }
+
+    const store = await getStore();
+    const row = await store.findUserByPasswordResetToken(hashResetToken(token));
+    if (!row) {
+      return res.status(400).json({ error: 'The password reset link is invalid or has expired.' });
+    }
+
+    await store.updateUser(row.id, {
+      password_hash: hashPassword(password),
+      reset_token_hash: null,
+      reset_token_expires: null,
+    });
+    await logAudit({
+      actor: row,
+      action: 'PASSWORD_RESET_COMPLETED',
+      entityType: 'user',
+      entityId: row.id,
+      details: { role: row.role },
+      ipAddress: req.ip,
+    });
+
+    res.json({ message: 'Your password has been reset successfully. You can now sign in.' });
+  })
+);
 
 export default router;
